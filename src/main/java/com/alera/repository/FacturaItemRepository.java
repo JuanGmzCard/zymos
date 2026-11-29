@@ -45,9 +45,10 @@ public interface FacturaItemRepository extends JpaRepository<FacturaItem, Long> 
            "ORDER BY f.fechaFactura DESC NULLS LAST, fi.id DESC")
     List<FacturaItem> findEnvases(org.springframework.data.domain.Pageable pageable);
 
-    // Ítems de facturas categorizados como agente de carbonatación — para el select de priming
+    // Ítems de facturas categorizados como agente de carbonatación — para el select de priming.
+    // tipoInsumo guarda el display name de la categoría (ej: "Carbonatación", "Agente de Carbonatación").
     @Query("SELECT fi FROM FacturaItem fi JOIN FETCH fi.factura f " +
-           "WHERE fi.tipoInsumo = 'AGENTE_CARBONATACION' AND fi.nombre IS NOT NULL " +
+           "WHERE LOWER(fi.tipoInsumo) LIKE '%carbonat%' AND fi.nombre IS NOT NULL " +
            "ORDER BY f.fechaFactura DESC NULLS LAST, fi.id DESC")
     List<FacturaItem> findAgentesCarbonatacion();
 
