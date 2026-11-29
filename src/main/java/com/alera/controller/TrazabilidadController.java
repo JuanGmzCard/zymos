@@ -727,6 +727,14 @@ public class TrazabilidadController {
                 .filter(i -> "Clarificante".equals(i.getTipo())).toList());
         model.addAttribute("agentesCarbonatacion", todosInsumos.stream()
                 .filter(i -> "Agente de Carbonatación".equals(i.getTipo()) || "Carbonatación".equals(i.getTipo())).toList());
+        var agentesFactura = facturaItemRepo.findAgentesCarbonatacion().stream()
+                .collect(java.util.stream.Collectors.toMap(
+                        fi -> fi.getNombre().toLowerCase().trim(),
+                        fi -> fi,
+                        (a, b) -> a,
+                        java.util.LinkedHashMap::new))
+                .values().stream().toList();
+        model.addAttribute("agentesFactura", agentesFactura);
         model.addAttribute("envasesInventario", todosInsumos.stream()
                 .filter(i -> i.getTipo() != null && i.getTipo().toLowerCase().contains("envase"))
                 .sorted(java.util.Comparator.comparing(i -> i.getNombre().toLowerCase()))

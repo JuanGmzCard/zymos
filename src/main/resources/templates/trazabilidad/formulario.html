@@ -1562,11 +1562,18 @@
                     function getSplitAzucarOpts() {
                         var esc = function(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
                         var opts = '<option value="">-- Agente --</option>';
-                        if (typeof AGENTES_INV_NOMBRES !== 'undefined' && AGENTES_INV_NOMBRES.length) {
-                            AGENTES_INV_NOMBRES.forEach(function(nombre, i) {
-                                var unidad = (AGENTES_INV_UNIDADES[i] || 'gr');
-                                opts += '<option value="' + esc(nombre) + '" data-unidad="' + esc(unidad) + '">' + esc(nombre) + '</option>';
-                            });
+                        var seen = {};
+                        function addOpt(nombre, unidad) {
+                            var key = nombre.toLowerCase().trim();
+                            if (seen[key]) return;
+                            seen[key] = true;
+                            opts += '<option value="' + esc(nombre) + '" data-unidad="' + esc(unidad || 'gr') + '">' + esc(nombre) + '</option>';
+                        }
+                        if (typeof AGENTES_INV_NOMBRES !== 'undefined') {
+                            AGENTES_INV_NOMBRES.forEach(function(n, i) { addOpt(n, AGENTES_INV_UNIDADES[i]); });
+                        }
+                        if (typeof AGENTES_FAC_NOMBRES !== 'undefined') {
+                            AGENTES_FAC_NOMBRES.forEach(function(n, i) { addOpt(n, AGENTES_FAC_UNIDADES[i]); });
                         }
                         return opts;
                     }
@@ -2305,6 +2312,8 @@ var INIT_INSTRUMENTO = /*[[${loteForm.instrumentoMedicion}]]*/ 'SG';
 var ENVASES_INVENTARIO = /*[[${envasesInventario.![nombre]}]]*/ [];
 var AGENTES_INV_NOMBRES  = /*[[${agentesCarbonatacion.![nombre]}]]*/ [];
 var AGENTES_INV_UNIDADES = /*[[${agentesCarbonatacion.![unidad != null ? unidad : 'gr']}]]*/ [];
+var AGENTES_FAC_NOMBRES  = /*[[${agentesFactura.![nombre]}]]*/ [];
+var AGENTES_FAC_UNIDADES = /*[[${agentesFactura.![unidad != null ? unidad : 'gr']}]]*/ [];
 var INIT_LOTE_ID = /*[[${loteId}]]*/ null;
 var INIT_ESCALONES_ACOND = /*[[${initEscalonesAcond}]]*/ [];
 var INIT_ESCALONES_MADUR = /*[[${initEscalonesMadur}]]*/ [];
