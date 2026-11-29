@@ -89,6 +89,7 @@ public class BpmSaludFilter extends OncePerRequestFilter {
             || path.equals("/calculadoras")
             || path.equals("/demo")
             || path.startsWith("/checkout/")
+            || path.startsWith("/pub/")
             || path.equals("/favicon.ico")
             || path.equals("/manifest.webmanifest")
             || path.equals("/sw.js")

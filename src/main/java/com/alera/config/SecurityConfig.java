@@ -222,6 +222,7 @@ public class SecurityConfig {
                 .requestMatchers("/error", "/error/**").permitAll()
                 .requestMatchers("/plan-vencido", "/plan-upgrade").permitAll()
                 .requestMatchers("/planes", "/landing", "/demo", "/calculadoras", "/checkout/**", "/webhook/**").permitAll()
+                .requestMatchers("/pub/**").permitAll()
                 .requestMatchers("/actuator/health").permitAll()
                 .requestMatchers("/actuator/**").hasAnyRole("ADMIN", "SUPERADMIN")
                 .requestMatchers("/api/auth/**").permitAll()

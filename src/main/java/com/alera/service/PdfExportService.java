@@ -2371,8 +2371,9 @@ public class PdfExportService {
             header.setSpacingAfter(4);
             doc.add(header);
 
-            // QR code
-            String url = appBaseUrl + "/ver/" + lote.getId();
+            // QR code — URL pública por token (no requiere login, no expone ID interno)
+            String pubToken = lote.getTokenPublico() != null ? lote.getTokenPublico() : String.valueOf(lote.getId());
+            String url = appBaseUrl + "/pub/lote/" + pubToken;
             byte[] qrBytes = generarQr(url, 180);
             Image qrImg = Image.getInstance(qrBytes);
             qrImg.setAlignment(Element.ALIGN_CENTER);

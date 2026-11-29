@@ -24,6 +24,9 @@ public class LoteCerveza extends AuditableEntity {
     @Column(unique = true, nullable = false)
     private String codigoLote;
 
+    @Column(name = "token_publico", unique = true, length = 36)
+    private String tokenPublico;
+
     @Column(nullable = false)
     private String estilo;
 
@@ -322,6 +325,8 @@ public class LoteCerveza extends AuditableEntity {
     public void setId(Long id) { this.id = id; }
     public String getCodigoLote() { return codigoLote; }
     public void setCodigoLote(String codigoLote) { this.codigoLote = codigoLote; }
+    public String getTokenPublico() { return tokenPublico; }
+    public void setTokenPublico(String tokenPublico) { this.tokenPublico = tokenPublico; }
     public String getEstilo() { return estilo; }
     public void setEstilo(String estilo) { this.estilo = estilo; }
     public LocalDate getFechaElaboracion() { return fechaElaboracion; }

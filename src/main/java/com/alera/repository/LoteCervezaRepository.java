@@ -201,4 +201,9 @@ public interface LoteCervezaRepository extends JpaRepository<LoteCerveza, Long> 
     List<LoteCerveza> findCompletadosPorEstilo(@Param("estilo") String estilo,
                                                @Param("excludeId") Long excludeId,
                                                Pageable pageable);
+
+    // Búsqueda cross-tenant por token público — para la página de trazabilidad pública del QR
+    @Query(value = "SELECT * FROM lotes_cerveza WHERE token_publico = :token AND deleted_at IS NULL LIMIT 1",
+           nativeQuery = true)
+    Optional<LoteCerveza> findByTokenPublico(@Param("token") String token);
 }

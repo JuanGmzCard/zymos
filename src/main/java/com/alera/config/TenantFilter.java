@@ -59,7 +59,9 @@ public class TenantFilter extends OncePerRequestFilter {
             // Recursos PWA estáticos — sin tenant
             || path.equals("/sw.js") || path.equals("/offline.html")
             // Rutas de checkout y pago — sin tenant (sistema global)
-            || path.startsWith("/checkout/") || path.startsWith("/webhook/");
+            || path.startsWith("/checkout/") || path.startsWith("/webhook/")
+            // Trazabilidad pública (QR en barriles/etiquetas) — el controller resuelve su propio tenant
+            || path.startsWith("/pub/");
     }
 
     @Override

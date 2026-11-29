@@ -140,6 +140,7 @@ public class TrazabilidadService {
         LoteCerveza lote = new LoteCerveza();
         mapearDto(lote, dto);
         lote.setCodigoLote(generarCodigo(dto.getEstilo()));
+        lote.setTokenPublico(java.util.UUID.randomUUID().toString());
         agregarIngredientes(lote, dto);
         loteRepo.save(lote);
         if (lote.getDensidadInicial() != null) {
