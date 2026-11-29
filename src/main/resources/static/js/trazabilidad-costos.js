@@ -266,6 +266,60 @@ function autoAgregarCostosReceta(costosSugeridos, advertencias, acumular) {
     return agregados;
 }
 
+// ── Agregar agente de carbonatación (priming) a Costos de Producción ────────
+function agregarAgenteCarbonacionACostos(btn) {
+    var rows = document.querySelectorAll('#splitList .split-row');
+    var agentes = {};
+    rows.forEach(function(row) {
+        var metodoEl = row.querySelector('.split-metodo');
+        if (!metodoEl || metodoEl.value !== 'NATURAL') return;
+        var sel = row.querySelector('.split-azucar-tipo');
+        if (!sel || !sel.value) return;
+        var nombre = sel.value;
+        var cantEl = row.querySelector('.split-azucar-gramos');
+        var cant = parseFloat((cantEl && cantEl.value) || '0') || 0;
+        var opt = sel.options[sel.selectedIndex];
+        var unidad = (opt && opt.dataset && opt.dataset.unidad) ? opt.dataset.unidad : 'gr';
+        if (!agentes[nombre]) agentes[nombre] = { cantidad: 0, unidad: unidad };
+        agentes[nombre].cantidad += cant;
+    });
+
+    var nombres = Object.keys(agentes);
+    if (!nombres.length) {
+        if (btn) { var o = btn.innerHTML; btn.innerHTML = '<i class="bi bi-exclamation me-1"></i>Sin agentes NATURAL'; setTimeout(function(){ btn.innerHTML = o; }, 2500); }
+        return;
+    }
+
+    var qs = nombres.map(function(n) { return 'nombres=' + encodeURIComponent(n); }).join('&');
+    fetch('/suggest-items-por-nombre?' + qs, { headers: { 'Accept': 'application/json' } })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            var sugeridos = [];
+            nombres.forEach(function(nombre) {
+                var item = data[nombre.toLowerCase().trim()];
+                if (!item) return;
+                var ag = agentes[nombre];
+                item.cantidadReceta = ag.cantidad;
+                item.unidadReceta   = ag.unidad;
+                sugeridos.push(item);
+            });
+            if (!sugeridos.length) {
+                if (btn) { var o = btn.innerHTML; btn.innerHTML = '<i class="bi bi-search me-1"></i>Sin ítem en facturas'; btn.classList.add('btn-warning'); btn.classList.remove('btn-outline-info'); setTimeout(function(){ btn.innerHTML = o; btn.classList.remove('btn-warning'); btn.classList.add('btn-outline-info'); }, 3000); }
+                return;
+            }
+            var agregados = autoAgregarCostosReceta(sugeridos, [], false) || 0;
+            if (btn && agregados) {
+                var o = btn.innerHTML;
+                btn.innerHTML = '<i class="bi bi-check me-1"></i>' + agregados + ' ítem(s) agregado(s)';
+                btn.classList.add('btn-success'); btn.classList.remove('btn-outline-info');
+                setTimeout(function(){ btn.innerHTML = o; btn.classList.remove('btn-success'); btn.classList.add('btn-outline-info'); }, 3000);
+            }
+        })
+        .catch(function() {
+            if (btn) { var o = btn.innerHTML; btn.innerHTML = '<i class="bi bi-x me-1"></i>Error'; setTimeout(function(){ btn.innerHTML = o; }, 2500); }
+        });
+}
+
 document.getElementById('loteForm').addEventListener('submit', function(e) {
     // Validar: fecha inicio fermentación requiere fermentador asignado
     var fermFecha   = document.getElementById('fermFechaInicial');

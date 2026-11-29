@@ -1416,6 +1416,9 @@
                             <button type="button" class="btn btn-sm btn-outline-secondary" id="btnAddSplit">
                                 <i class="bi bi-plus me-1"></i><span th:text="#{traz.form.carbon.splits.btn}">Agregar división</span>
                             </button>
+                            <button type="button" class="btn btn-sm btn-outline-info" id="btnAgregarAgenteCostos" title="Busca el agente en tus facturas y lo agrega a Costos de Producción">
+                                <i class="bi bi-receipt me-1"></i>Agregar a Costos
+                            </button>
                             <span class="text-muted small" id="splitVolTotal"></span>
                         </div>
                     </div>
@@ -1516,12 +1519,6 @@
                         + '<option value="NATURAL">Natural / Priming</option>'
                         + '<option value="FORZADA">Forzada / CO₂</option>';
 
-                    var AZUCAR_OPTS_BASE =
-                        '<option value="">-- Agente --</option>'
-                        + '<option value="Dextrosa (glucosa)">Dextrosa (glucosa)</option>'
-                        + '<option value="Sacarosa">Sacarosa</option>'
-                        + '<option value="Extracto de malta">Extracto de malta</option>'
-                        + '<option value="Miel">Miel</option>';
 
                     var TECNICA_OPTS =
                         '<option value="">-- Técnica --</option>'
@@ -1541,6 +1538,10 @@
                         var gramosEl = row.querySelector('.split-gramos-calc');
                         if (!card) return;
                         if (metodo !== 'NATURAL') { card.classList.add('d-none'); return; }
+                        var selAgente = row.querySelector('.split-azucar-tipo');
+                        var optAgente = selAgente && selAgente.options[selAgente.selectedIndex];
+                        var unidadAgente = (optAgente && optAgente.dataset && optAgente.dataset.unidad) ? optAgente.dataset.unidad.toLowerCase() : 'gr';
+                        if (unidadAgente !== 'gr' && unidadAgente !== 'kg') { card.classList.add('d-none'); return; }
 
                         var volStr  = row.querySelector('.split-volumen').value;
                         var co2Str  = row.querySelector('.split-co2-obj').value;
@@ -1559,10 +1560,36 @@
                     }
 
                     function getSplitAzucarOpts() {
-                        // Build options combining inventario + standard options
-                        var invNombres = typeof ENVASES_INVENTARIO !== 'undefined' ? [] : [];
-                        // Use agentesCarbonatacion names if available via DOM (they were removed — build from DESTINO_OPTS)
-                        return AZUCAR_OPTS_BASE;
+                        var esc = function(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+                        var opts = '<option value="">-- Agente --</option>';
+                        if (typeof AGENTES_INV_NOMBRES !== 'undefined' && AGENTES_INV_NOMBRES.length) {
+                            AGENTES_INV_NOMBRES.forEach(function(nombre, i) {
+                                var unidad = (AGENTES_INV_UNIDADES[i] || 'gr');
+                                opts += '<option value="' + esc(nombre) + '" data-unidad="' + esc(unidad) + '">' + esc(nombre) + '</option>';
+                            });
+                        }
+                        return opts;
+                    }
+
+                    function actualizarLabelAgente(row) {
+                        var sel    = row.querySelector('.split-azucar-tipo');
+                        var label  = row.querySelector('.split-azucar-label');
+                        var input  = row.querySelector('.split-azucar-gramos');
+                        if (!sel || !label || !input) return;
+                        var opt    = sel.options[sel.selectedIndex];
+                        var unidad = (opt && opt.dataset && opt.dataset.unidad) ? opt.dataset.unidad.toLowerCase() : 'gr';
+                        var labelText, stepVal;
+                        if (unidad === 'und') {
+                            labelText = 'Agente (und)'; stepVal = '1';
+                        } else if (unidad === 'ml' || unidad === 'l' || unidad === 'gal') {
+                            labelText = 'Agente (mL)'; stepVal = '0.1';
+                        } else if (unidad === 'kg') {
+                            labelText = 'Agente (kg)'; stepVal = '0.001';
+                        } else {
+                            labelText = 'Azúcar (g)'; stepVal = '0.1';
+                        }
+                        label.textContent = labelText;
+                        input.step = stepVal;
                     }
 
                     function addSplitRow(data) {
@@ -1588,7 +1615,7 @@
                             +   '<div class="d-flex gap-2 flex-wrap">'
                             +     '<div style="min-width:160px"><label class="form-label small mb-1">Agente de priming</label>'
                             +       '<select class="form-select form-select-sm split-azucar-tipo">' + getSplitAzucarOpts() + '</select></div>'
-                            +     '<div style="min-width:90px"><label class="form-label small mb-1">Azúcar (g)</label>'
+                            +     '<div style="min-width:90px"><label class="form-label small mb-1 split-azucar-label">Azúcar (g)</label>'
                             +       '<input type="number" step="0.1" min="0" class="form-control form-control-sm split-azucar-gramos" placeholder="0"></div>'
                             +     '<div style="min-width:200px" class="split-calc-card d-none alert alert-info py-1 px-2 mb-0 small align-self-end">'
                             +       '<i class="bi bi-calculator me-1"></i>Sugerido: <strong class="split-gramos-calc">—</strong> g</div>'
@@ -1622,6 +1649,7 @@
                         if (data.notas)       row.querySelector('.split-notas').value       = data.notas;
 
                         toggleSplitParams(row);
+                        actualizarLabelAgente(row);
                         actualizarCalculadoraSplit(row);
                         updateSplitVolTotal();
 
@@ -1632,7 +1660,7 @@
                             actualizarCalculadoraSplit(row); updateSplitVolTotal();
                         });
                         row.querySelector('.split-co2-obj').addEventListener('input', function() { actualizarCalculadoraSplit(row); });
-                        row.querySelector('.split-azucar-tipo').addEventListener('change', function() { actualizarCalculadoraSplit(row); });
+                        row.querySelector('.split-azucar-tipo').addEventListener('change', function() { actualizarLabelAgente(row); actualizarCalculadoraSplit(row); });
                         row.querySelector('.split-azucar-gramos').addEventListener('input', function() { actualizarCalculadoraSplit(row); });
                         row.querySelector('.btn-remove-split').addEventListener('click', function() {
                             row.remove(); updateSplitVolTotal();
@@ -2082,6 +2110,9 @@
                         initCarbSplits();
 
                         document.getElementById('btnAddSplit').addEventListener('click', function() { addSplitRow(); });
+                        document.getElementById('btnAgregarAgenteCostos').addEventListener('click', function() {
+                            if (typeof agregarAgenteCarbonacionACostos === 'function') agregarAgenteCarbonacionACostos(this);
+                        });
 
                         // Wire split-based submit handler on the form
                         var loteFormEl = document.getElementById('loteForm');
@@ -2272,6 +2303,8 @@ var INIT_CANTIDADES = /*[[${loteForm.itemsCantidades}]]*/ [];
 var INVENTARIO_STOCK = /*[[${inventarioStock}]]*/ [];
 var INIT_INSTRUMENTO = /*[[${loteForm.instrumentoMedicion}]]*/ 'SG';
 var ENVASES_INVENTARIO = /*[[${envasesInventario.![nombre]}]]*/ [];
+var AGENTES_INV_NOMBRES  = /*[[${agentesCarbonatacion.![nombre]}]]*/ [];
+var AGENTES_INV_UNIDADES = /*[[${agentesCarbonatacion.![unidad != null ? unidad : 'gr']}]]*/ [];
 var INIT_LOTE_ID = /*[[${loteId}]]*/ null;
 var INIT_ESCALONES_ACOND = /*[[${initEscalonesAcond}]]*/ [];
 var INIT_ESCALONES_MADUR = /*[[${initEscalonesMadur}]]*/ [];
@@ -2607,7 +2640,7 @@ document.addEventListener('DOMContentLoaded', function() {
 })();
 </script>
 <script th:src="@{/js/trazabilidad-ingredientes.js(v=20260702)}"></script>
-<script th:src="@{/js/trazabilidad-costos.js(v=20260702)}"></script>
+<script th:src="@{/js/trazabilidad-costos.js(v=20261129)}"></script>
 <script th:attr="nonce=${cspNonce}">
 (function() {
     var MSG_PENDIENTE = 'Pendiente';
