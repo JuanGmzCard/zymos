@@ -34,17 +34,42 @@ public class ZymosInvalidSessionStrategy implements InvalidSessionStrategy {
 
         if (isAuthenticated && sessionIsValid) {
             // Cookie CSRF ausente con sesión válida: redirigir a la página de origen (Referer)
-            // para que el navegador reciba una nueva cookie CSRF. Si no hay Referer del mismo
+            // para que el navegador reciba un nuevo token CSRF. Si no hay Referer del mismo
             // origen, redirigir al inicio.
             String target = safeReferer(request, cp);
-            log.warn("ZymosInvalidSessionStrategy: cookie CSRF ausente para usuario='{}' method={} uri={} → redirect {}",
+            log.warn("ZymosInvalidSessionStrategy: CSRF ausente — usuario='{}' method={} uri={} → redirect {}",
                     auth.getName(), request.getMethod(), request.getRequestURI(), target);
             response.sendRedirect(target);
             return;
         }
 
+        if (isAuthenticated && !sessionIsValid) {
+            // Session fixation post-login: usuario recién autenticado pero el viejo session ID
+            // ya fue invalidado por changeSessionId. El usuario SÍ está autenticado — no
+            // redirigir a /login (causaría confusión). Redirigir al home.
+            log.warn("ZymosInvalidSessionStrategy: sesión post-auth invalidada (session fixation) para usuario='{}' method={} uri={} → redirect /",
+                    auth.getName(), request.getMethod(), request.getRequestURI());
+            response.sendRedirect(cp + "/");
+            return;
+        }
+
+        // Usuario NO autenticado con sesión inválida (expirada o cookie stale de sesión anterior).
+        // Crear nueva sesión para que se genere un CSRF token fresco en el próximo GET.
         request.getSession();
-        response.sendRedirect(cp + "/login?expired=true");
+
+        boolean esLoginPage = "/login".equals(request.getServletPath());
+        if (esLoginPage) {
+            // El usuario está en /login con una sesión caducada pero todavía no intentó
+            // iniciar sesión. Redirect silencioso (sin ?expired=true) para que vea el
+            // formulario de nuevo sin mensajes que confundan. Elimina el "doble login" UX.
+            log.debug("ZymosInvalidSessionStrategy: sesión inválida en /login → redirect silencioso (uri={})",
+                    request.getRequestURI());
+            response.sendRedirect(cp + "/login");
+        } else {
+            log.debug("ZymosInvalidSessionStrategy: sesión expirada en '{}' → /login?expired=true",
+                    request.getRequestURI());
+            response.sendRedirect(cp + "/login?expired=true");
+        }
     }
 
     /**
