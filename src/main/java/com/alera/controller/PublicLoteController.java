@@ -50,7 +50,14 @@ public class PublicLoteController {
 
             // Forzar eager-load de ingredientes dentro del contexto de tenant correcto
             lote.getIngredientes().size();
-            if (lote.getReceta() != null) lote.getReceta().getNombre();
+            if (lote.getReceta() != null) {
+                try {
+                    lote.getReceta().getNombre(); // dispara proxy; falla si la receta fue soft-deleted
+                } catch (jakarta.persistence.EntityNotFoundException ex) {
+                    // Receta eliminada (soft-delete) — mostrar el lote sin receta en la ficha pública
+                    lote.setReceta(null);
+                }
+            }
 
             Double abv = null;
             if (lote.getDensidadInicial() != null && lote.getDensidadFinal() != null) {
