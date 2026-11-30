@@ -1,6 +1,7 @@
 package com.alera.controller;
 
 import com.alera.config.BrandingProperties;
+import com.alera.config.TenantContext;
 import com.alera.model.LoteCerveza;
 import com.alera.model.Tenant;
 import com.alera.repository.LoteCervezaRepository;
@@ -35,22 +36,34 @@ public class PublicLoteController {
             return "pub/lote-no-encontrado";
         }
 
-        // Cargar branding del tenant del lote
         String tenantId = lote.getTenantId();
-        Tenant tenant = tenantId != null
-                ? tenantRepo.findBySubdomainAndActiveTrue(tenantId).orElse(null)
-                : null;
 
-        // Calcular ABV si hay densidades
-        Double abv = null;
-        if (lote.getDensidadInicial() != null && lote.getDensidadFinal() != null) {
-            abv = (lote.getDensidadInicial() - lote.getDensidadFinal()) * 0.13125;
+        // Setear TenantContext para que Hibernate pueda lazy-load ingredientes y receta
+        if (tenantId != null) {
+            TenantContext.setCurrentTenant(tenantId);
         }
 
-        model.addAttribute("lote", lote);
-        model.addAttribute("tenant", tenant);
-        model.addAttribute("abv", abv);
-        model.addAttribute("defaultBranding", defaultBranding);
-        return "pub/lote";
+        try {
+            Tenant tenant = tenantId != null
+                    ? tenantRepo.findBySubdomainAndActiveTrue(tenantId).orElse(null)
+                    : null;
+
+            // Forzar eager-load de ingredientes dentro del contexto de tenant correcto
+            lote.getIngredientes().size();
+            if (lote.getReceta() != null) lote.getReceta().getNombre();
+
+            Double abv = null;
+            if (lote.getDensidadInicial() != null && lote.getDensidadFinal() != null) {
+                abv = (lote.getDensidadInicial() - lote.getDensidadFinal()) * 0.13125;
+            }
+
+            model.addAttribute("lote", lote);
+            model.addAttribute("tenant", tenant);
+            model.addAttribute("abv", abv);
+            model.addAttribute("defaultBranding", defaultBranding);
+            return "pub/lote";
+        } finally {
+            TenantContext.clear();
+        }
     }
 }
