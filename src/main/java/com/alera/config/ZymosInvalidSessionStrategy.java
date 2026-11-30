@@ -58,16 +58,19 @@ public class ZymosInvalidSessionStrategy implements InvalidSessionStrategy {
         request.getSession();
 
         boolean esLoginPage = "/login".equals(request.getServletPath());
-        if (esLoginPage) {
-            // El usuario está en /login con una sesión caducada pero todavía no intentó
-            // iniciar sesión. Redirect silencioso (sin ?expired=true) para que vea el
-            // formulario de nuevo sin mensajes que confundan. Elimina el "doble login" UX.
-            log.debug("ZymosInvalidSessionStrategy: sesión inválida en /login → redirect silencioso (uri={})",
+        boolean isPost = "POST".equalsIgnoreCase(request.getMethod());
+
+        if (esLoginPage && !isPost) {
+            // GET a /login con sesión inválida: el usuario aún no ingresó credenciales.
+            // Redirect silencioso → formulario limpio sin mensaje de alerta que confunda.
+            log.debug("ZymosInvalidSessionStrategy: GET /login sesión inválida → redirect silencioso (uri={})",
                     request.getRequestURI());
             response.sendRedirect(cp + "/login");
         } else {
-            log.debug("ZymosInvalidSessionStrategy: sesión expirada en '{}' → /login?expired=true",
-                    request.getRequestURI());
+            // POST a /login (CSRF falló porque la sesión expiró mientras el formulario
+            // estaba abierto) o cualquier otra ruta → mostrar aviso de sesión expirada.
+            log.warn("ZymosInvalidSessionStrategy: sesión expirada — method={} uri={} → /login?expired=true",
+                    request.getMethod(), request.getRequestURI());
             response.sendRedirect(cp + "/login?expired=true");
         }
     }
